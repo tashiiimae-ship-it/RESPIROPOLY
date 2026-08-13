@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATP Monopoly — The Race for Cellular Energy</title>
+<style>
+:root{
+  --bg:#eef2f7; --ink:#172033; --panel:#fff; --muted:#657085;
+  --blue:#2979ff; --yellow:#fbc02d; --purple:#7b1fa2; --red:#d32f2f;
+  --green:#2e7d32; --gold:#f4b400; --border:#d8dee9;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+button,input{font:inherit}
+header{background:linear-gradient(135deg,#14213d,#243b6b);color:white;padding:24px 18px;text-align:center}
+header h1{margin:0;font-size:clamp(28px,5vw,48px);letter-spacing:.5px}
+header p{margin:8px 0 0;color:#dce5ff}
+.wrap{max-width:1400px;margin:auto;padding:18px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:16px}
+.btn{border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;background:#172033;color:white}
+.btn.secondary{background:white;color:#172033;border:1px solid var(--border)}
+.btn:hover{filter:brightness(.96)}
+.game{display:grid;grid-template-columns:minmax(600px,1.45fr) minmax(300px,.75fr);gap:16px;align-items:start}
+.board-wrap{background:white;border:1px solid var(--border);border-radius:18px;padding:12px;box-shadow:0 10px 30px #1b2a4a12}
+.board{aspect-ratio:1/1;display:grid;grid-template-columns:1.25fr repeat(9,1fr) 1.25fr;grid-template-rows:1.25fr repeat(9,1fr) 1.25fr;border:4px solid #111827;background:#f7f2e8;overflow:hidden;border-radius:6px}
+.space{position:relative;border:1px solid #7e776b;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:5px;min-width:0;cursor:pointer;background:#fffaf0}
+.space:hover{outline:3px solid #11182755;z-index:3}
+.space .strip{position:absolute;left:0;right:0;top:0;height:18px}
+.space .name{font-size:clamp(8px,1vw,13px);font-weight:900;line-height:1.08;margin-top:12px}
+.space .label{font-size:clamp(6px,.72vw,9px);color:#5d6470;margin-top:3px;line-height:1.05}
+.space .price{font-size:clamp(7px,.8vw,10px);font-weight:800;margin-top:4px}
+.space .owner-dot{position:absolute;bottom:3px;width:11px;height:11px;border-radius:50%;border:2px solid white;box-shadow:0 1px 4px #0005}
+.corner{font-weight:900;background:#eee8dc}
+.center{grid-column:2/11;grid-row:2/11;background:radial-gradient(circle at 50% 40%,#ffffff,#e9eef5);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;position:relative;overflow:hidden}
+.center h2{font-size:clamp(20px,3vw,42px);margin:0 0 6px}
+.center .flow{font-weight:800;font-size:clamp(9px,1.2vw,16px);line-height:1.8}
+.center .flow span{display:inline-block;padding:3px 7px;border-radius:7px;color:white;margin:2px}
+.flow .g{background:var(--blue)} .flow .t{background:var(--yellow);color:#222}
+.flow .k{background:var(--purple)} .flow .e{background:var(--red)}
+.center small{display:block;color:var(--muted);margin-top:12px}
+.panel{display:flex;flex-direction:column;gap:12px}
+.card-panel{background:white;border:1px solid var(--border);border-radius:16px;padding:14px;box-shadow:0 6px 20px #1b2a4a0c}
+.card-panel h3{margin:0 0 10px}
+.players{display:grid;gap:8px}
+.player-row{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--border);border-radius:10px;padding:8px}
+.player-row.active{border:2px solid #172033;background:#f5f7fb}
+.piece{width:14px;height:14px;border-radius:50%;display:inline-block;margin-right:7px;border:2px solid #fff;box-shadow:0 0 0 1px #5555}
+.log{height:210px;overflow:auto;background:#0e1728;color:#dce7ff;border-radius:10px;padding:10px;font-size:12px;line-height:1.5}
+.modal{position:fixed;inset:0;background:#0b1220a8;display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+.modal.show{display:flex}
+.modal-box{background:white;border-radius:18px;max-width:680px;width:100%;max-height:90vh;overflow:auto;padding:20px}
+.modal-box h2{margin-top:0}
+.property-card{border:2px solid #222;border-radius:10px;overflow:hidden;background:#fff;margin:8px 0}
+.property-card .top{height:55px;display:flex;align-items:center;justify-content:center;font-weight:1000;font-size:20px}
+.property-card .body{padding:14px;text-align:center}
+.row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.qr{display:flex;justify-content:center;margin:12px 0}
+input[type=text]{width:100%;padding:10px;border:1px solid var(--border);border-radius:9px}
+.rules ul{padding-left:20px}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px}
+.legend div{padding:7px;border-radius:7px;background:#f3f5f8}
+@media(max-width:1050px){.game{grid-template-columns:1fr}.board{max-width:900px;margin:auto}.panel{display:grid;grid-template-columns:1fr 1fr}.panel .wide{grid-column:1/-1}}
+@media(max-width:700px){.wrap{padding:8px}.panel{display:flex}.board-wrap{padding:5px}.space .strip{height:10px}.space .name{margin-top:8px}.space .label{display:none}.center{padding:8px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ATP MONOPOLY</h1>
+  <p>The Race for Cellular Energy • Glycolysis → Transition Phase → Krebs Cycle → ETC</p>
+</header>
+
+<div class="wrap">
+  <div class="toolbar">
+    <button class="btn" onclick="newGame()">New Game</button>
+    <button class="btn secondary" onclick="showRules()">How to Play</button>
+    <button class="btn secondary" onclick="showCards()">Card Decks</button>
+    <button class="btn secondary" onclick="showQR()">QR Code</button>
+  </div>
+
+  <div class="game">
+    <div class="board-wrap">
+      <div id="board" class="board"></div>
+    </div>
+    <aside class="panel">
+      <div class="card-panel">
+        <h3>Players</h3>
+        <div id="players" class="players"></div>
+      </div>
+      <div class="card-panel">
+        <h3>Turn</h3>
+        <div id="turnInfo"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" onclick="rollDice()">Roll Dice</button>
+          <button class="btn secondary" onclick="endTurn()">End Turn</button>
+        </div>
+        <div id="dice" style="font-size:30px;text-align:center;margin-top:8px">—</div>
+      </div>
+      <div class="card-panel wide">
+        <h3>Game Log</h3>
+        <div id="log" class="log"></div>
+      </div>
+      <div class="card-panel wide">
+        <h3>Quick Legend</h3>
+        <div class="legend">
+          <div><b>Blue</b> — Glycolysis</div>
+          <div><b>Yellow</b> — Transition Phase</div>
+          <div><b>Purple</b> — Krebs Cycle</div>
+          <div><b>Red</b> — ETC</div>
+          <div><b>Property</b> — Buy / collect rent</div>
+          <div><b>Railroad</b> — Transport protein</div>
+          <div><b>Utility</b> — Coenzyme / oxygen</div>
+          <div><b>Chance</b> — Random event</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="modal" class="modal" onclick="if(event.target===this)closeModal()">
+  <div id="modalBox" class="modal-box"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+const colors = ["#2979ff","#fbc02d","#7b1fa2","#d32f2f","#00897b","#8e24aa"];
+const decks = {
+chance: [
+"Your enzyme works efficiently. Collect 30 ATP.",
+"Extra oxygen supplied. Move directly to ETC.",
+"Cell exercised. Collect 20 ATP.",
+"ATP demand increased. Collect 15 ATP.",
+"Efficient glucose transport. Advance to Glycolysis.",
+"Mitochondria duplicated. Collect 40 ATP.",
+"Cell repaired damaged proteins. Receive 25 ATP.",
+"Electron successfully passed. Advance 3 spaces.",
+"Glucose successfully enters the cell. Collect 20 ATP.",
+"Your cell has an efficient ATP-producing pathway. Collect 35 ATP.",
+"NADH delivers its electrons successfully. Advance to Complex I.",
+"FADH₂ delivers its electrons to the ETC. Advance to Complex II.",
+"Your mitochondria are working at peak efficiency. Collect 30 ATP.",
+"Protons build up in the intermembrane space. Advance 2 spaces.",
+"ATP Synthase is activated! Collect 25 ATP.",
+"Oxygen accepts the electrons at the end of the ETC. Collect 30 ATP.",
+"Pyruvate successfully enters the mitochondrion. Advance to the Transition Phase.",
+"Acetyl-CoA successfully enters the Krebs Cycle. Advance to Krebs Cycle.",
+"Your electron carriers are fully charged. Advance 3 spaces.",
+"A sudden energy shortage occurs. Pay 15 ATP.",
+"An enzyme temporarily slows down. Move back 2 spaces.",
+"Oxygen becomes limited. Go to Oxygen Deficiency.",
+"Your cell efficiently completes one stage of respiration. Advance to the next cellular respiration stage.",
+"ADP is converted into ATP. Collect 20 ATP.",
+"Roll again."
+],
+event: [
+"Your cell lacked oxygen. Go to Fermentation.",
+"Mutation reduced enzyme activity. Pay 20 ATP.",
+"Exercise increased respiration. Collect 50 ATP.",
+"Mitochondria multiplied. Collect 40 ATP.",
+"Enzyme inhibited. Lose one turn.",
+"Glucose entered the cell. Move to Glycolysis.",
+"Cell division required energy. Pay 30 ATP.",
+"Oxygen became available. Leave Fermentation immediately.",
+"Your cell produced extra NADH. Collect 25 ATP.",
+"A damaged enzyme was repaired. Collect 20 ATP.",
+"Your cell successfully completed glycolysis. Collect 15 ATP.",
+"Your cell needs energy to repair itself. Pay 20 ATP.",
+"ATP supply is running low. Pay 15 ATP.",
+"A metabolic reaction was completed efficiently. Collect 30 ATP.",
+"Oxygen levels suddenly dropped. Move back 3 spaces.",
+"An enzyme malfunctioned. Pay 25 ATP.",
+"Your mitochondrion was damaged. Pay 30 ATP for repairs.",
+"Your cell stored extra energy. Collect 35 ATP.",
+"Pyruvate was successfully converted into Acetyl-CoA. Advance to the Krebs Cycle.",
+"Oxaloacetate was regenerated. Collect 20 ATP.",
+"The Krebs Cycle completed another turn. Collect 25 ATP.",
+"Cellular machinery needs maintenance. Pay 15 ATP.",
+"A coenzyme was recycled and is ready for another reaction. Collect 20 ATP.",
+"Your cell detected a problem and activated its repair system. Collect 10 ATP and roll again.",
+"Your metabolic pathway is temporarily disrupted. Move back 2 spaces.",
+"Your cell received a fresh supply of nutrients. Collect 30 ATP.",
+"A reaction required unexpected energy. Pay 25 ATP.",
+"Your cell maintained a stable internal environment. Collect 20 ATP.",
+"Mitochondrion successfully completed its energy-producing tasks. Collect 40 ATP.",
+"Cellular respiration is running smoothly! Advance 2 spaces."
+]
+};
+
+const spaces = [
+{name:"START",type:"corner",label:"Cellular Respiration Begins",action:"start"},
+{name:"Glucose",type:"property",stage:"g",label:"Substrate",price:20},
+{name:"Hexokinase",type:"property",stage:"g",label:"Enzyme",price:30},
+{name:"Chance",type:"chance",label:"Cell Chance Card"},
+{name:"Phosphofructokinase (PFK)",type:"property",stage:"g",label:"Enzyme",price:40},
+{name:"ATP Investment",type:"special",label:"Pay 10 ATP",action:"investment"},
+{name:"Glyceraldehyde-3-Phosphate (G3P)",type:"property",stage:"g",label:"Intermediate",price:50},
+{name:"NADH Production",type:"property",stage:"g",label:"Energy Carrier",price:60},
+{name:"Pyruvate",type:"property",stage:"g",label:"End Product",price:70},
+{name:"GLUT Transporter",type:"railroad",label:"Transport Protein",price:100},
+{name:"Oxygen Deficiency",type:"corner",label:"Lose 1 Turn",action:"oxygen"},
+{name:"Pyruvate Oxidation",type:"property",stage:"t",label:"Process",price:80},
+{name:"Coenzyme A",type:"utility",label:"Coenzyme",price:100},
+{name:"Cell Event",type:"event",label:"Community Chest"},
+{name:"Acetyl-CoA",type:"property",stage:"t",label:"Product",price:90},
+{name:"Carbon Dioxide (CO₂)",type:"special",label:"By-product",action:"co2"},
+{name:"NADH",type:"property",stage:"t",label:"Energy Carrier",price:100},
+{name:"Chance",type:"chance",label:"Cell Chance Card"},
+{name:"Electron Carrier",type:"railroad",label:"Electron Transport",price:150},
+{name:"Pyruvate Transporter",type:"railroad",label:"Transport Protein",price:100},
+{name:"Mitochondria Rest Area",type:"corner",label:"Free Parking",action:"rest"},
+{name:"Citrate",type:"property",stage:"k",label:"Intermediate",price:120},
+{name:"Isocitrate",type:"property",stage:"k",label:"Intermediate",price:130},
+{name:"α-Ketoglutarate",type:"property",stage:"k",label:"Intermediate",price:140},
+{name:"Cell Event",type:"event",label:"Community Chest"},
+{name:"Succinyl-CoA",type:"property",stage:"k",label:"Intermediate",price:150},
+{name:"Succinate",type:"property",stage:"k",label:"Intermediate",price:160},
+{name:"Fumarate",type:"property",stage:"k",label:"Intermediate",price:170},
+{name:"Malate",type:"property",stage:"k",label:"Intermediate",price:180},
+{name:"Oxaloacetate",type:"property",stage:"k",label:"Regenerated Molecule",price:190},
+{name:"Go to Fermentation",type:"corner",label:"Go to Oxygen Deficiency",action:"fermentation"},
+{name:"Complex I",type:"property",stage:"e",label:"Protein Complex",price:210},
+{name:"Complex II",type:"property",stage:"e",label:"Protein Complex",price:220},
+{name:"Chance",type:"chance",label:"Cell Chance Card"},
+{name:"Complex III",type:"property",stage:"e",label:"Protein Complex",price:240},
+{name:"Cytochrome c",type:"property",stage:"e",label:"Electron Carrier",price:250},
+{name:"Complex IV",type:"property",stage:"e",label:"Protein Complex",price:270},
+{name:"Oxygen (O₂)",type:"utility",label:"Final Electron Acceptor",price:150},
+{name:"ATP Synthase",type:"property",stage:"e",label:"Enzyme • Premium Property",price:300},
+{name:"ATP/ADP Translocase",type:"railroad",label:"Transport Protein",price:150}
+];
+
+const stageNames={g:"Glycolysis",t:"Transition Phase",k:"Krebs Cycle",e:"Electron Transport Chain"};
+let players=[], current=0, rolled=false, gameStarted=false;
+let chanceDeck=[], eventDeck=[], skipTurns={};
+
+function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
+function money(n){return `${n} ATP`}
+function log(s){const el=document.getElementById("log");el.innerHTML += `<div>• ${s}</div>`;el.scrollTop=el.scrollHeight}
+function modal(html){document.getElementById("modalBox").innerHTML=html;document.getElementById("modal").classList.add("show")}
+function closeModal(){document.getElementById("modal").classList.remove("show")}
+function ownerColor(i){return colors[i%colors.length]}
+
+function boardGrid(){
+  const b=document.getElementById("board"); b.innerHTML="";
+  const center=document.createElement("div"); center.className="center";
+  center.innerHTML=`<div><h2>THE CELLULAR ENERGY RACE</h2>
+  <div class="flow">
+    <span class="g">Glucose → Glycolysis</span> →
+    <span class="t">Transition</span> →
+    <span class="k">Krebs Cycle</span> →
+    <span class="e">ETC → ATP</span>
+  </div>
+  <small>Move clockwise through the four stages. Buy properties, earn ATP, and learn the pathway.</small></div>`;
+  b.appendChild(center);
+  spaces.forEach((s,i)=>{
+    const d=document.createElement("div"); d.className="space";
+    if(s.type==="corner") d.classList.add("corner");
+    let pos={};
+    if(i<=10){ // top: 0 at left, 10 at right
+      pos={gridColumn:i+1,gridRow:1};
+    } else if(i<=20){ // right: 10 top -> 20 bottom
+      pos={gridColumn:11,gridRow:i-9};
+    } else if(i<=30){ // bottom: 20 right -> 30 left
+      pos={gridColumn:31-i,gridRow:11};
+    } else { // left: 30 bottom -> 0 top
+      pos={gridColumn:1,gridRow:41-i};
+    }
+    Object.assign(d.style,{gridColumn:pos.gridColumn,gridRow:pos.gridRow});
+    if(s.stage){const strip=document.createElement("div");strip.className="strip";strip.style.background=stageColor(s.stage);d.appendChild(strip)}
+    const name=document.createElement("div");name.className="name";name.textContent=s.name;d.appendChild(name);
+    const lab=document.createElement("div");lab.className="label";lab.textContent=s.label;d.appendChild(lab);
+    if(s.price){const p=document.createElement("div");p.className="price";p.textContent=money(s.price);d.appendChild(p)}
+    const owners=players.filter(p=>p.properties.includes(i));
+    if(owners.length){const dot=document.createElement("div");dot.className="owner-dot";dot.style.background=ownerColor(owners[0].id);d.appendChild(dot)}
+    d.onclick=()=>inspectSpace(i);
+    b.appendChild(d);
+  });
+}
+function stageColor(s){return ({g:"var(--blue)",t:"var(--yellow)",k:"var(--purple)",e:"var(--red)"})[s]}
+
+function newGame(){
+  const count=parseInt(prompt("How many players? Choose 2–6.", "4"));
+  if(!Number.isInteger(count)||count<2||count>6)return;
+  players=[];
+  for(let i=0;i<count;i++){
+    let name=prompt(`Name for Player ${i+1}:`, `Player ${i+1}`)||`Player ${i+1}`;
+    players.push({id:i,name,atp:110,pos:0,properties:[],skip:0,bankrupt:false});
+  }
+  current=0; rolled=false; gameStarted=true; chanceDeck=shuffle(decks.chance);eventDeck=shuffle(decks.event);
+  document.getElementById("log").innerHTML="";
+  log(`Game started with ${count} players. Each player begins with 110 ATP.`);
+  boardGrid();renderPlayers();updateTurn();
+}
+function renderPlayers(){
+  document.getElementById("players").innerHTML=players.map((p,i)=>`
+    <div class="player-row ${i===current?'active':''}">
+      <div><span class="piece" style="background:${ownerColor(i)}"></span><b>${esc(p.name)}</b><br><small>Space ${p.pos} • ${p.properties.length} properties</small></div>
+      <b>${p.atp} ATP</b>
+    </div>`).join("");
+}
+function updateTurn(){
+  if(!gameStarted){document.getElementById("turnInfo").innerHTML="<b>Start a new game</b>";return}
+  const p=players[current];
+  document.getElementById("turnInfo").innerHTML=`<b>${esc(p.name)}</b>'s turn<br>${p.skip>0?`Miss next turn: ${p.skip}`:"Ready to roll."}`;
+  renderPlayers();
+}
+function rollDice(){
+  if(!gameStarted)return alert("Start a new game first.");
+  if(rolled)return alert("You already rolled. Resolve the space, then end your turn.");
+  const p=players[current];
+  if(p.skip>0){p.skip--;rolled=true;document.getElementById("dice").textContent="—";log(`${p.name} misses this turn.`);return}
+  const a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6),total=a+b;
+  document.getElementById("dice").textContent=`${a} + ${b} = ${total}`;
+  rolled=true;
+  const old=p.pos; p.pos=(p.pos+total)%40;
+  if(p.pos<old){p.atp+=20;log(`${p.name} passed START and collected 20 ATP.`)}
+  log(`${p.name} rolled ${total} and moved to ${spaces[p.pos].name}.`);
+  renderPlayers();boardGrid();resolveSpace(p.pos);
+}
+function resolveSpace(i){
+  const s=spaces[i],p=players[current];
+  if(s.type==="property"||s.type==="railroad"||s.type==="utility"){propertyAction(i);return}
+  if(s.type==="chance"){drawCard("chance");return}
+  if(s.type==="event"){drawCard("event");return}
+  if(s.action==="start"){p.atp+=20;log(`${p.name} landed on START and collected 20 ATP.`)}
+  if(s.action==="oxygen"){p.skip=1;log(`${p.name} is in Oxygen Deficiency and will lose the next turn.`)}
+  if(s.action==="rest"){log(`${p.name} is resting in the Mitochondria Rest Area. Nothing happens.`)}
+  if(s.action==="fermentation"){p.pos=10;p.skip=1;log(`${p.name} goes to Oxygen Deficiency (Fermentation).`);boardGrid();renderPlayers()}
+  if(s.action==="investment"){p.atp=Math.max(0,p.atp-10);log(`${p.name} paid 10 ATP for the energy investment phase of glycolysis.`)}
+  if(s.action==="co2"){p.atp=Math.max(0,p.atp-10);log(`${p.name} released CO₂ and paid 10 ATP as a game event.`)}
+  updateTurn();
+}
+function propertyAction(i){
+  const s=spaces[i],p=players[current], owner=players.find(q=>q.properties.includes(i));
+  if(owner){
+    if(owner.id===p.id){log(`${p.name} landed on their own ${s.name}.`);return}
+    const rent=Math.max(2,Math.round(s.price*.10));
+    p.atp=Math.max(0,p.atp-rent);owner.atp+=rent;
+    log(`${p.name} paid ${rent} ATP rent to ${owner.name} for ${s.name}.`);
+    renderPlayers();return;
+  }
+  if(p.atp>=s.price){
+    modal(`<h2>${esc(s.name)}</h2>
+      <div class="property-card"><div class="top" style="background:${s.stage?stageColor(s.stage):"#8b919a"}">${s.stage?stageNames[s.stage]:s.type==="railroad"?"TRANSPORT PROTEIN":"UTILITY"}</div>
+      <div class="body"><b>${esc(s.label)}</b><p>Purchase price: <b>${s.price} ATP</b></p>
+      <p>Rent: <b>${Math.max(2,Math.round(s.price*.10))} ATP</b></p>
+      <button class="btn" onclick="buyProperty(${i})">Buy Property</button>
+      <button class="btn secondary" onclick="closeModal()">Skip</button></div></div>`);
+  }else log(`${p.name} cannot afford ${s.name}.`);
+}
+function buyProperty(i){
+  const s=spaces[i],p=players[current];
+  if(p.atp<s.price){closeModal();return}
+  p.atp-=s.price;p.properties.push(i);closeModal();log(`${p.name} purchased ${s.name} for ${s.price} ATP.`);boardGrid();renderPlayers();
+}
+function drawCard(kind){
+  const deck=kind==="chance"?chanceDeck:eventDeck;
+  if(deck.length===0){kind==="chance"?chanceDeck=shuffle(decks.chance):eventDeck=shuffle(decks.event);return drawCard(kind)}
+  const text=deck.pop();
+  modal(`<h2>${kind==="chance"?"Chance Card":"Cell Event"}</h2><p style="font-size:20px;line-height:1.5">${esc(text)}</p><button class="btn" onclick="applyCard(${JSON.stringify(kind)},${JSON.stringify(text)})">Apply Card</button>`);
+}
+function applyCard(kind,text){
+  const p=players[current];closeModal();
+  const t=text.toLowerCase();
+  let m=t.match(/collect (?:an additional )?(\\d+) atp/)||t.match(/receive (\\d+) atp/);
+  if(m){p.atp+=parseInt(m[1]);}
+  m=t.match(/pay (\\d+) atp/);if(m)p.atp=Math.max(0,p.atp-parseInt(m[1]));
+  m=t.match(/advance (\\d+) spaces?/);if(m){p.pos=(p.pos+parseInt(m[1]))%40;}
+  if(t.includes("move back 2"))p.pos=(p.pos+38)%40;
+  if(t.includes("move back 3"))p.pos=(p.pos+37)%40;
+  if(t.includes("roll again"))rolled=false;
+  if(t.includes("lose one turn")||t.includes("lose the next turn"))p.skip=1;
+  if(t.includes("oxygen deficiency")||t.includes("go to fermentation")){p.pos=10;p.skip=1}
+  if(t.includes("advance to complex i"))p.pos=31;
+  if(t.includes("advance to complex ii"))p.pos=32;
+  if(t.includes("advance to glycolysis"))p.pos=1;
+  if(t.includes("advance to transition"))p.pos=11;
+  if(t.includes("advance to krebs"))p.pos=21;
+  if(t.includes("advance to etc"))p.pos=31;
+  if(t.includes("next cellular respiration stage")){
+    if(p.pos<11)p.pos=11; else if(p.pos<21)p.pos=21; else if(p.pos<31)p.pos=31; else p.pos=0;
+  }
+  log(`${p.name} drew a ${kind==="chance"?"Chance":"Cell Event"} card: ${text}`);
+  boardGrid();renderPlayers();updateTurn();
+}
+function endTurn(){
+  if(!gameStarted)return;
+  if(!rolled)return alert("Roll the dice first.");
+  rolled=false;document.getElementById("dice").textContent="—";
+  current=(current+1)%players.length;
+  updateTurn();
+}
+function inspectSpace(i){
+  const s=spaces[i];
+  const owner=players.find(p=>p.properties.includes(i));
+  let body=`<h2>${esc(s.name)}</h2><p><b>Type:</b> ${esc(s.label)}</p>`;
+  if(s.price)body+=`<p><b>Price:</b> ${s.price} ATP &nbsp; <b>Rent:</b> ${Math.max(2,Math.round(s.price*.10))} ATP</p>`;
+  if(owner)body+=`<p><b>Owner:</b> ${esc(owner.name)}</p>`;
+  if(s.stage)body+=`<p><b>Stage:</b> ${stageNames[s.stage]}</p>`;
+  if(s.name==="Mitochondria Rest Area")body+=`<p>Your cell rests. Nothing happens.</p>`;
+  if(s.name==="Carbon Dioxide (CO₂)")body+=`<p>By-product released during the Transition Phase and Krebs Cycle.</p>`;
+  modal(body+`<button class="btn" onclick="closeModal()">Close</button>`);
+}
+function showRules(){
+ modal(`<div class="rules"><h2>How to Play</h2>
+ <ol>
+ <li>Choose 2–6 players. Each player starts with <b>110 ATP</b>.</li>
+ <li>Choose a token and place it on START.</li>
+ <li>Roll both dice and move clockwise.</li>
+ <li>Passing or landing on START gives 20 ATP.</li>
+ <li>Land on an unowned property, railroad, or utility to buy it if you can afford it.</li>
+ <li>Land on another player's owned space and pay 10% of its purchase price as rent.</li>
+ <li>Chance cards represent random cellular events. Cell Event cards represent things happening inside the cell.</li>
+ <li>Oxygen Deficiency makes you miss one turn. Go to Fermentation sends you there.</li>
+ <li>Mitochondria Rest Area is the Free Parking equivalent.</li>
+ <li>When the teacher ends the game, count your ATP plus property values. The highest total wins.</li>
+ </ol>
+ <h3>Science Pathway</h3>
+ <p><b>Glucose → Glycolysis → Transition Phase → Krebs Cycle → ETC → ATP</b></p>
+ <h3>Four Stages</h3>
+ <ul><li><b>Glycolysis:</b> cytoplasm; glucose is broken down into pyruvate.</li>
+ <li><b>Transition Phase:</b> pyruvate becomes Acetyl-CoA.</li>
+ <li><b>Krebs Cycle:</b> produces NADH and FADH₂ and releases CO₂.</li>
+ <li><b>ETC:</b> electrons drive a proton gradient; ATP synthase makes ATP; oxygen is the final electron acceptor.</li></ul>
+ </div>`);
+}
+function showCards(){
+ modal(`<h2>Card Decks</h2><h3>Chance Cards</h3><ul>${decks.chance.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+ <h3>Cell Event Cards</h3><ul>${decks.event.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`);
+}
+function showQR(){
+ const url=prompt("Paste the public URL of this game (for example, your GitHub Pages URL):", location.protocol.startsWith("http")?location.href:"");
+ if(!url)return;
+ modal(`<h2>Scan to Play</h2><p>Anyone who scans this QR code can open the public game URL you entered.</p><div id="qrcode" class="qr"></div><p style="word-break:break-all;font-size:12px">${esc(url)}</p>`);
+ setTimeout(()=>new QRCode(document.getElementById("qrcode"),{text:url,width:220,height:220}),50);
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+boardGrid();
+updateTurn();
+</script>
+</body>
+</html>
